@@ -152,36 +152,6 @@ async function syncProducts() {
 
     const ntPinnedUtilities = [
       {
-        id: 300001,
-        source: "nghientrick",
-        pinned: true,
-        name: "Surfshark VPN",
-        category: "Tiện ích",
-        price: 0,
-        originalPrice: 0,
-        stock: 99,
-        stockAvailable: true,
-        description: "Miễn phí · mời bạn nhận lượt",
-        image: "https://www.google.com/s2/favicons?domain=surfshark.com&sz=256",
-        icon: "🛡️",
-        badge: "📌 Ghim"
-      },
-      {
-        id: 300002,
-        source: "nghientrick",
-        pinned: true,
-        name: "DNS iPhone",
-        category: "Tiện ích",
-        price: 0,
-        originalPrice: 0,
-        stock: 99,
-        stockAvailable: true,
-        description: "Nhận diện máy · mua & cài DNS",
-        image: "https://www.google.com/s2/favicons?domain=apple.com&sz=256",
-        icon: "🌐",
-        badge: "📌 Ghim"
-      },
-      {
         id: 300003,
         source: "nghientrick",
         pinned: true,
@@ -194,7 +164,8 @@ async function syncProducts() {
         description: "Nhận email đăng ký trong 15 phút",
         image: "https://www.google.com/s2/favicons?domain=temp-mail.org&sz=256",
         icon: "✉️",
-        badge: "📌 Ghim"
+        badge: "📌 Ghim",
+        directAction: "tempmail"
       }
     ];
 
@@ -262,8 +233,75 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg"
 };
 
-const server = http.createServer((req, res) => {
-  const urlPath = (req.url || "/").split("?")[0];
+const server = http.createServer(async (req, res) => {
+  const fullUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  const urlPath = fullUrl.pathname;
+
+  if (urlPath === "/api/tempmail/create" && req.method === "POST") {
+    try {
+      const domRes = await fetch("https://api.mail.tm/domains");
+      const domData = await domRes.json();
+      const domain = domData["hydra:member"]?.[0]?.domain;
+      if (!domain) throw new Error("Không lấy được domain mail tạm");
+
+      const rand = Math.random().toString(36).slice(2, 10);
+      const address = `prime${rand}@${domain}`;
+      const password = `Pw_${rand}_99!`;
+
+      const accRes = await fetch("https://api.mail.tm/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address, password })
+      });
+      if (!accRes.ok) throw new Error("Không tạo được tài khoản mail tạm");
+
+      const tokRes = await fetch("https://api.mail.tm/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address, password })
+      });
+      const tokData = await tokRes.json();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, address, token: tokData.token }));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (urlPath === "/api/tempmail/messages") {
+    try {
+      const token = fullUrl.searchParams.get("token") || "";
+      const msgRes = await fetch("https://api.mail.tm/messages", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const msgData = await msgRes.json();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, messages: msgData["hydra:member"] || [] }));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (urlPath === "/api/tempmail/message") {
+    try {
+      const id = fullUrl.searchParams.get("id") || "";
+      const token = fullUrl.searchParams.get("token") || "";
+      const detailRes = await fetch(`https://api.mail.tm/messages/${encodeURIComponent(id)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const detail = await detailRes.json();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, message: detail }));
+    } catch (err) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
 
   if (urlPath === "/api/products") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });

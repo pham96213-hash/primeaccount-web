@@ -116,9 +116,11 @@ function renderProducts() {
             <div class="product-price-row">
               <span class="price">${formatVND(p.price)}</span>
             </div>
-            <button class="btn btn-primary btn-full" ${!p.stockAvailable ? "disabled" : ""} onclick="buyViaZalo(${p.id})">
-              ${p.stockAvailable ? "💬 Mua qua Zalo" : "Hết hàng"}
-            </button>
+            ${p.directAction === "tempmail"
+              ? `<button class="btn btn-primary btn-full" onclick="openTempMailModal()">🚀 Dùng ngay</button>`
+              : p.directUrl
+              ? `<a class="btn btn-primary btn-full" href="${p.directUrl}" target="_blank" rel="noopener">🚀 Dùng ngay</a>`
+              : `<button class="btn btn-primary btn-full" ${!p.stockAvailable ? "disabled" : ""} onclick="buyViaZalo(${p.id})">${p.stockAvailable ? "💬 Mua qua Zalo" : "Hết hàng"}</button>`}
           </div>
         </article>
       `;
@@ -240,16 +242,102 @@ function openModal(id) {
         <div class="product-price-row">
           <span class="price">${formatVND(p.price)}</span>
         </div>
-        <button class="btn btn-primary" ${!p.stockAvailable ? "disabled" : ""} onclick="buyViaZalo(${p.id}); closeModal();">
-          ${p.stockAvailable ? "💬 Mua qua Zalo" : "Hết hàng"}
-        </button>
+        ${p.directAction === "tempmail"
+          ? `<button class="btn btn-primary" onclick="openTempMailModal()">🚀 Dùng ngay</button>`
+          : p.directUrl
+          ? `<a class="btn btn-primary" href="${p.directUrl}" target="_blank" rel="noopener" onclick="closeModal();">🚀 Dùng ngay</a>`
+          : `<button class="btn btn-primary" ${!p.stockAvailable ? "disabled" : ""} onclick="buyViaZalo(${p.id}); closeModal();">${p.stockAvailable ? "💬 Mua qua Zalo" : "Hết hàng"}</button>`}
       </div>
     </div>
   `;
   document.getElementById("productModal").classList.remove("hidden");
 }
 
+let tempMailState = { address: "", token: "", timer: null };
+
+async function openTempMailModal() {
+  document.getElementById("productModal").classList.remove("hidden");
+  document.getElementById("modalBody").innerHTML = `
+    <div>
+      <h2 style="margin-bottom:8px;">✉️ Mail Tạm Trực Tiếp</h2>
+      <p style="color:#64748b; font-size:0.9rem; margin-bottom:14px;">Nhận email & mã OTP ngay trên web (tự làm mới mỗi 5 giây).</p>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input id="tmAddress" type="text" readonly value="Đang tạo email..." style="flex:1; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; font-weight:600;" />
+        <button class="btn btn-primary" onclick="copyTempMail()">Copy</button>
+        <button class="btn btn-secondary" style="color:#0f172a; border-color:#e2e8f0;" onclick="createNewTempMail()">Đổi mail</button>
+      </div>
+      <div id="tmInbox" style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; max-height:240px; overflow-y:auto; background:#f8fafc;">
+        <p style="color:#64748b; text-align:center;">Đang chờ thư đến...</p>
+      </div>
+    </div>
+  `;
+  await createNewTempMail();
+}
+
+async function createNewTempMail() {
+  clearInterval(tempMailState.timer);
+  const addrInput = document.getElementById("tmAddress");
+  if (addrInput) addrInput.value = "Đang tạo email...";
+  try {
+    const res = await fetch("/api/tempmail/create", { method: "POST" });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Lỗi tạo mail");
+    tempMailState.address = data.address;
+    tempMailState.token = data.token;
+    if (addrInput) addrInput.value = data.address;
+    refreshTempMailInbox();
+    tempMailState.timer = setInterval(refreshTempMailInbox, 5000);
+  } catch (err) {
+    if (addrInput) addrInput.value = "Lỗi: " + err.message;
+  }
+}
+
+function copyTempMail() {
+  if (!tempMailState.address) return;
+  navigator.clipboard?.writeText(tempMailState.address);
+  showToast("✅ Đã sao chép: " + tempMailState.address);
+}
+
+async function refreshTempMailInbox() {
+  if (!tempMailState.token) return;
+  const inbox = document.getElementById("tmInbox");
+  if (!inbox) return;
+  try {
+    const res = await fetch(`/api/tempmail/messages?token=${encodeURIComponent(tempMailState.token)}`);
+    const data = await res.json();
+    const msgs = data.messages || [];
+    if (msgs.length === 0) {
+      inbox.innerHTML = `<p style="color:#64748b; text-align:center;">Chưa có thư nào. Hệ thống tự kiểm tra mỗi 5 giây...</p>`;
+      return;
+    }
+    inbox.innerHTML = msgs
+      .map(
+        (m) => `
+        <div style="padding:8px; border-bottom:1px solid #e2e8f0; cursor:pointer;" onclick="readTempMail('${m.id}')">
+          <div style="font-weight:700; font-size:0.9rem;">${m.subject || "(Không có tiêu đề)"}</div>
+          <div style="font-size:0.8rem; color:#64748b;">Từ: ${m.from?.address || ""}</div>
+        </div>
+      `
+      )
+      .join("");
+  } catch {}
+}
+
+async function readTempMail(id) {
+  const inbox = document.getElementById("tmInbox");
+  if (!inbox) return;
+  const res = await fetch(`/api/tempmail/message?id=${encodeURIComponent(id)}&token=${encodeURIComponent(tempMailState.token)}`);
+  const data = await res.json();
+  const m = data.message || {};
+  inbox.innerHTML = `
+    <button class="btn btn-secondary" style="color:#0f172a; border-color:#e2e8f0; margin-bottom:10px; padding:4px 10px; font-size:0.8rem;" onclick="refreshTempMailInbox()">← Quay lại hộp thư</button>
+    <h4 style="margin-bottom:6px;">${m.subject || "(Không có tiêu đề)"}</h4>
+    <div style="font-size:0.85rem; white-space:pre-wrap; color:#334155;">${m.text || m.intro || ""}</div>
+  `;
+}
+
 function closeModal() {
+  clearInterval(tempMailState.timer);
   document.getElementById("productModal").classList.add("hidden");
 }
 
