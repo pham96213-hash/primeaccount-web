@@ -150,6 +150,54 @@ async function syncProducts() {
     if (vqResult.status === "rejected") console.error("[VanQuy SYNC ERROR]", vqResult.reason.message);
     if (ntResult.status === "rejected") console.error("[NghienTrick SYNC ERROR]", ntResult.reason.message);
 
+    const ntPinnedUtilities = [
+      {
+        id: 300001,
+        source: "nghientrick",
+        pinned: true,
+        name: "Surfshark VPN",
+        category: "Tiện ích",
+        price: 0,
+        originalPrice: 0,
+        stock: 99,
+        stockAvailable: true,
+        description: "Miễn phí · mời bạn nhận lượt",
+        image: "https://www.google.com/s2/favicons?domain=surfshark.com&sz=256",
+        icon: "🛡️",
+        badge: "📌 Ghim"
+      },
+      {
+        id: 300002,
+        source: "nghientrick",
+        pinned: true,
+        name: "DNS iPhone",
+        category: "Tiện ích",
+        price: 0,
+        originalPrice: 0,
+        stock: 99,
+        stockAvailable: true,
+        description: "Nhận diện máy · mua & cài DNS",
+        image: "https://www.google.com/s2/favicons?domain=apple.com&sz=256",
+        icon: "🌐",
+        badge: "📌 Ghim"
+      },
+      {
+        id: 300003,
+        source: "nghientrick",
+        pinned: true,
+        name: "Mail tạm",
+        category: "Tiện ích",
+        price: 0,
+        originalPrice: 0,
+        stock: 99,
+        stockAvailable: true,
+        description: "Nhận email đăng ký trong 15 phút",
+        image: "https://www.google.com/s2/favicons?domain=temp-mail.org&sz=256",
+        icon: "✉️",
+        badge: "📌 Ghim"
+      }
+    ];
+
     const ntManualSpotify = [
       {
         id: 200001,
@@ -181,7 +229,7 @@ async function syncProducts() {
       }
     ];
 
-    cachedProducts = [...vqList, ...ntList, ...ntManualSpotify]
+    cachedProducts = [...ntPinnedUtilities, ...vqList, ...ntList, ...ntManualSpotify]
       .filter((p) => {
         if (!p.stockAvailable || p.stock <= 0) return false;
         const text = `${p.name} ${p.category}`.toLowerCase();
@@ -190,6 +238,7 @@ async function syncProducts() {
         return true;
       })
       .sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
         const catCmp = a.category.localeCompare(b.category, "vi");
         if (catCmp !== 0) return catCmp;
         return a.price - b.price;
