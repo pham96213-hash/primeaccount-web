@@ -1,0 +1,9 @@
+{
+  "name": "omnimart-reseller",
+  "version": "1.0.0",
+  "description": "OmniMart reseller storefront syncing live products with +30,000 VND markup",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

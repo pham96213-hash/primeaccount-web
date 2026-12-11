@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrimeAccount — Hệ Thống Tài Khoản Bản Quyền</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container header-inner">
+      <a href="#" class="logo">
+        <img src="/images/logo.jpg" alt="PrimeAccount" class="brand-logo" />
+        <span class="logo-text">Prime<span>Account</span></span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="hero-banner">
+    <img src="/images/hero-banner.jpg" alt="PrimeAccount — Sản phẩm số cho cuộc sống hiện đại" />
+  </section>
+
+  <!-- Main Catalog -->
+  <main class="container main-content" id="catalog">
+    <!-- Category Controls -->
+    <div class="controls-bar">
+      <div class="categories" id="categoryList">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="product-grid" id="productGrid">
+      <!-- Populated by JS -->
+    </div>
+
+    <div id="emptyState" class="empty-state hidden">
+      <p>😕 Không tìm thấy sản phẩm nào phù hợp.</p>
+      <button class="btn btn-primary" id="resetFiltersBtn">Xem tất cả sản phẩm</button>
+    </div>
+  </main>
+
+  <!-- Cart Drawer -->
+  <div class="drawer-overlay hidden" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <h2>🛒 Giỏ hàng của bạn</h2>
+      <button class="close-btn" id="closeCartBtn">✕</button>
+    </div>
+    <div class="drawer-body" id="cartItems">
+      <!-- Populated by JS -->
+    </div>
+    <div class="drawer-footer">
+      <div class="coupon-row">
+        <input type="text" id="couponInput" placeholder="Nhập mã giảm giá (VD: GIAM10)" />
+        <button class="btn btn-secondary" id="applyCouponBtn">Áp dụng</button>
+      </div>
+      <div id="couponMessage" class="coupon-msg"></div>
+      <div class="summary-row">
+        <span>Tạm tính:</span>
+        <span id="cartSubtotal">0₫</span>
+      </div>
+      <div class="summary-row" id="discountRow" style="display: none;">
+        <span>Giảm giá:</span>
+        <span id="cartDiscount" class="text-green">-0₫</span>
+      </div>
+      <div class="summary-row total-row">
+        <span>Tổng cộng:</span>
+        <span id="cartTotal">0₫</span>
+      </div>
+      <button class="btn btn-primary btn-full" id="checkoutBtn">Thanh toán ngay</button>
+    </div>
+  </aside>
+
+  <!-- Quick View Modal -->
+  <div class="modal hidden" id="productModal">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content">
+      <button class="close-btn modal-close" id="closeModalBtn">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <h3>PrimeAccount</h3>
+        <p>Hệ thống cung cấp tài khoản bản quyền & dịch vụ số uy tín, giá tốt nhất.</p>
+      </div>
+      <div>
+        <h4>Danh mục</h4>
+        <p>Điện tử • Thời trang • Gia dụng • Sách • Thể thao</p>
+      </div>
+      <div>
+        <h4>Liên hệ</h4>
+        <p>Hotline: 1900 1234 • Email: support@omnimart.vn</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
