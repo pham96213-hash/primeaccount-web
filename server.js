@@ -169,38 +169,7 @@ async function syncProducts() {
       }
     ];
 
-    const ntManualSpotify = [
-      {
-        id: 200001,
-        source: "nghientrick",
-        name: "Spotify Premium 6 Tháng (Chính Chủ)",
-        category: "Spotify",
-        price: 36789 + MARKUP_VND,
-        originalPrice: 36789,
-        stock: 99,
-        stockAvailable: true,
-        description: "Nâng cấp Premium cho chính tài khoản của bạn — không cần mật khẩu. Lỗi tự hoàn tiền. (Dán link hồ sơ Spotify khi đặt hàng)",
-        image: mapCategoryImage("Spotify", "Spotify"),
-        icon: "🎵",
-        badge: "Sẵn hàng"
-      },
-      {
-        id: 200002,
-        source: "nghientrick",
-        name: "Spotify Premium 1 Năm (Chính Chủ)",
-        category: "Spotify",
-        price: 65000 + MARKUP_VND,
-        originalPrice: 65000,
-        stock: 99,
-        stockAvailable: true,
-        description: "Nâng cấp Premium cho chính tài khoản của bạn — không cần mật khẩu. Lỗi tự hoàn tiền. (Dán link hồ sơ Spotify khi đặt hàng)",
-        image: mapCategoryImage("Spotify", "Spotify"),
-        icon: "🎵",
-        badge: "Sẵn hàng"
-      }
-    ];
-
-    cachedProducts = [...ntPinnedUtilities, ...vqList, ...ntList, ...ntManualSpotify]
+    cachedProducts = [...ntPinnedUtilities, ...vqList, ...ntList]
       .filter((p) => {
         if (!p.stockAvailable || p.stock <= 0) return false;
         const text = `${p.name} ${p.category}`.toLowerCase();
