@@ -207,45 +207,57 @@ const server = http.createServer(async (req, res) => {
   const urlPath = fullUrl.pathname;
 
   if (urlPath === "/api/tempmail/create" && req.method === "POST") {
-    try {
-      const domRes = await fetch("https://api.mail.tm/domains");
-      const domData = await domRes.json();
-      const domain = domData["hydra:member"]?.[0]?.domain;
-      if (!domain) throw new Error("Không lấy được domain mail tạm");
+    const providers = ["https://api.mail.tm", "https://api.mail.gw"];
+    let lastErr = "Không thể tạo mail tạm";
+    for (const base of providers) {
+      try {
+        const domRes = await fetch(`${base}/domains`);
+        const domText = await domRes.text();
+        const domData = domText ? JSON.parse(domText) : {};
+        const domain = domData["hydra:member"]?.[0]?.domain;
+        if (!domain) throw new Error("Không lấy được domain");
 
-      const rand = Math.random().toString(36).slice(2, 10);
-      const address = `prime${rand}@${domain}`;
-      const password = `Pw_${rand}_99!`;
+        const rand = Math.random().toString(36).slice(2, 10);
+        const address = `prime${rand}@${domain}`;
+        const password = `Pw_${rand}_99!`;
 
-      const accRes = await fetch("https://api.mail.tm/accounts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address, password })
-      });
-      if (!accRes.ok) throw new Error("Không tạo được tài khoản mail tạm");
+        const accRes = await fetch(`${base}/accounts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address, password })
+        });
+        if (!accRes.ok) throw new Error(`HTTP ${accRes.status}`);
 
-      const tokRes = await fetch("https://api.mail.tm/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address, password })
-      });
-      const tokData = await tokRes.json();
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ ok: true, address, token: tokData.token }));
-    } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ ok: false, error: err.message }));
+        const tokRes = await fetch(`${base}/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address, password })
+        });
+        const tokText = await tokRes.text();
+        const tokData = tokText ? JSON.parse(tokText) : {};
+        if (!tokData.token) throw new Error("Không lấy được token");
+
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, address, token: `${base}|${tokData.token}` }));
+        return;
+      } catch (err) {
+        lastErr = err.message;
+      }
     }
+    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: false, error: lastErr }));
     return;
   }
 
   if (urlPath === "/api/tempmail/messages") {
     try {
-      const token = fullUrl.searchParams.get("token") || "";
-      const msgRes = await fetch("https://api.mail.tm/messages", {
+      const rawToken = fullUrl.searchParams.get("token") || "";
+      const [base, token] = rawToken.includes("|") ? rawToken.split("|") : ["https://api.mail.tm", rawToken];
+      const msgRes = await fetch(`${base}/messages`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      const msgData = await msgRes.json();
+      const msgText = await msgRes.text();
+      const msgData = msgText ? JSON.parse(msgText) : {};
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ ok: true, messages: msgData["hydra:member"] || [] }));
     } catch (err) {
@@ -258,11 +270,13 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === "/api/tempmail/message") {
     try {
       const id = fullUrl.searchParams.get("id") || "";
-      const token = fullUrl.searchParams.get("token") || "";
-      const detailRes = await fetch(`https://api.mail.tm/messages/${encodeURIComponent(id)}`, {
+      const rawToken = fullUrl.searchParams.get("token") || "";
+      const [base, token] = rawToken.includes("|") ? rawToken.split("|") : ["https://api.mail.tm", rawToken];
+      const detailRes = await fetch(`${base}/messages/${encodeURIComponent(id)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      const detail = await detailRes.json();
+      const detailText = await detailRes.text();
+      const detail = detailText ? JSON.parse(detailText) : {};
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ ok: true, message: detail }));
     } catch (err) {
